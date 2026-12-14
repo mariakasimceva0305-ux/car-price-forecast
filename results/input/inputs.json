@@ -1,0 +1,14 @@
+{
+  "history_rows": 12968,
+  "history_months": 55,
+  "history_start": "2021-01",
+  "history_end": "2025-07",
+  "forecast_rows": 239,
+  "forecast_origin": "2026-12",
+  "brands": 30,
+  "models": 239,
+  "sha256": {
+    "ml_dataset.csv": "c999f35e017ee8faa5ad770e518bd664898f933de0cd8bb921f34f37cb79ff9f",
+    "drom_all_267.csv": "fac0bdff54dc7528536bbb4e9a837f7672ada2156cb6196aaf0940b45cffa0ca"
+  }
+}
