@@ -1,0 +1,13 @@
+{
+  "candidate": "catboost",
+  "best_dev": "carry_price",
+  "published_method": "carry_price",
+  "accepted_learned_model": false,
+  "ablation_base": "catboost",
+  "selection_metric": "mae_rub_vs_carry_price",
+  "future_validation_candidate": "segment_drift",
+  "data_sha256": {
+    "ml_dataset.csv": "c999f35e017ee8faa5ad770e518bd664898f933de0cd8bb921f34f37cb79ff9f",
+    "drom_all_267.csv": "fac0bdff54dc7528536bbb4e9a837f7672ada2156cb6196aaf0940b45cffa0ca"
+  }
+}
