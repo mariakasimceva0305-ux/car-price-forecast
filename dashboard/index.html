@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прогноз цен объявлений · февраль 2027</title>
+<style>
+:root{color-scheme:light;--ink:#142238;--muted:#4e5e74;--line:#dce1e8;--blue:#234a78}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:16px/1.5 system-ui,sans-serif;background:#fff}
+main{max-width:1180px;margin:auto;padding:clamp(22px,6vw,72px) 20px}
+h1{font-size:clamp(28px,5vw,47px);line-height:1.08;letter-spacing:-.03em;margin:0 0 12px}
+p{color:var(--muted);max-width:74ch;margin:0 0 26px}
+.controls{display:flex;gap:14px;align-items:end;flex-wrap:wrap;margin:0 0 13px}
+label{display:grid;gap:5px;font-weight:600}input,select{font:inherit;border:1px solid #aebacc;padding:.46em .65em;min-height:42px}
+a{color:var(--blue)}.viewport{overflow-x:auto;border-top:2px solid var(--ink)}
+table{border-collapse:collapse;min-width:760px;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{background:#edf1f6}tr:nth-child(even){background:#f8f9fb}
+#status{margin:0 0 10px}.download{display:inline-block;margin-bottom:19px}
+</style>
+</head>
+<body>
+<main>
+<h1>Прогноз цен на февраль 2027</h1>
+<p>Медианная цена объявления. Три сценария по каждой модели авто: перенос декабрьской цены, сегментный тренд и сегментный тренд с поправкой CatBoost.</p>
+<a class="download" href="../results/scenario/february_2027.csv" download>Скачать расчёт CSV</a>
+<div class="controls">
+<label>Поиск по марке или модели <input id="query" type="search" placeholder="Например, Toyota Camry"></label>
+<label>Сортировка <select id="sort">
+<option value="model">По названию</option><option value="carry_price_rub">По декабрьской цене ↑</option>
+<option value="segment_expanding_delta_rub">По поправке сегмента ↑</option>
+<option value="segment_catboost_24m_delta_rub">По поправке CatBoost ↑</option>
+</select></label>
+</div>
+<p id="status" role="status">Загружаем сценарии.</p>
+<div class="viewport"><table>
+<thead><tr><th scope="col">Модель</th><th scope="col">Декабрь / перенос, ₽</th><th scope="col">Сегмент, ₽</th><th scope="col">Сегмент + CatBoost, ₽</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+</main>
+<script type="module">
+const query = document.querySelector("#query");
+const order = document.querySelector("#sort");
+const status = document.querySelector("#status");
+const body = document.querySelector("#rows");
+const format = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 0});
+const collate = new Intl.Collator("ru");
+const prices = ["carry_price_rub", "segment_expanding_price_rub", "segment_catboost_24m_price_rub"];
+let listings = [];
+
+function parseCSV(input) {
+  const rows = [];
+  let row = [], field = "", quoted = false;
+  const text = input.replace(/^\uFEFF/, "");
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === '"') {
+      if (quoted && text[i+1] === '"') { field += '"'; i++; }
+      else { quoted = !quoted; }
+    } else if (!quoted && (char === "," || char === "\n")) {
+      row.push(field);
+      field = "";
+      if (char === "\n") { rows.push(row); row = []; }
+    } else if (char !== "\r") { field += char; }
+  }
+  if (quoted) throw new Error("Unterminated quoted CSV field");
+  if (row.length || field) { row.push(field); rows.push(row); }
+  const header = rows.shift();
+  if (!header || !["model", "brand", ...prices].every(key => header.includes(key))) {
+    throw new Error("Invalid scenario columns");
+  }
+  return rows.map(values => Object.fromEntries(header.map((key, index) => [key, values[index]])));
+}
+function render() {
+  const term = query.value.trim().toLocaleLowerCase("ru");
+  const key = order.value;
+  const rows = listings.filter(row => (row.brand+" "+row.model).toLocaleLowerCase("ru").includes(term));
+  rows.sort((a,b) => key==="model" ? collate.compare(a.model,b.model) : Number(a[key])-Number(b[key]));
+  const content = document.createDocumentFragment();
+  for (const row of rows) {
+    const tr = document.createElement("tr");
+    for (const value of [row.model, ...prices.map(col => format.format(Number(row[col])))]) {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.append(td);
+    }
+    content.append(tr);
+  }
+  body.replaceChildren(content);
+  status.textContent = rows.length ? `Показано ${rows.length} из ${listings.length} моделей.` : "По запросу моделей нет.";
+}
+try {
+  const response = await fetch("../results/scenario/february_2027.csv");
+  if (!response.ok) throw new Error("Scenario unavailable");
+  listings = parseCSV(await response.text());
+  query.addEventListener("input",render);
+  order.addEventListener("change",render);
+  render();
+} catch {
+  status.textContent = "Откройте страницу через HTTP-сервер или скачайте CSV по ссылке.";
+}
+</script>
+</body>
+</html>
+
