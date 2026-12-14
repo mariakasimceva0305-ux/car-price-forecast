@@ -1,0 +1,17 @@
+{
+  "forecast_origin": "2026-12",
+  "target_month": "2027-02",
+  "last_observed_label_month": "2025-07",
+  "catboost_last_24_historical_origins": [
+    "2023-06",
+    "2025-05"
+  ],
+  "catboost_history_rows": 5639,
+  "catboost_actual_24_window_months_present": 7,
+  "expanding_history_months": 53,
+  "expanding_history_rows": 12489,
+  "input_scenario": {
+    "cb_rate": 16.0,
+    "cny_rate": 12.35
+  }
+}
